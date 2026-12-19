@@ -224,6 +224,19 @@ export default function App() {
   }
 
   const fallbackDrop = activeDrop || drops[0];
+  if (!fallbackDrop) {
+    return (
+      <div
+        className="min-h-screen flex flex-col items-center justify-center gap-4 p-6 text-center"
+        style={{ backgroundColor: 'var(--drop-bg)', color: 'var(--drop-text)' }}
+      >
+        <span className="font-calligraphy text-5xl" style={{ color: 'var(--drop-primary)' }}>
+          مسار
+        </span>
+        <p className="text-sm">لا توجد مجموعات متاحة حالياً.</p>
+      </div>
+    );
+  }
   const ctaText = getContrastTextOnColor(fallbackDrop.theme.primary);
 
   return (

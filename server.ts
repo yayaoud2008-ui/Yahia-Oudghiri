@@ -69,20 +69,39 @@ const upload = multer({
 const app = express();
 app.set('trust proxy', 1);
 
-// Security headers (iframe-compatible CSP for AI Studio preview)
+// Security headers (iframe-compatible CSP for AI Studio preview and shared URLs)
+const allowedFrameAncestors = process.env.ALLOWED_FRAME_ANCESTORS
+  ? process.env.ALLOWED_FRAME_ANCESTORS.split(',').map((s) => s.trim()).filter(Boolean)
+  : [
+      "'self'",
+      'https://aistudio.google.com',
+      'https://*.aistudio.google.com',
+      'https://*.google.com',
+      'https://*.googleusercontent.com',
+      'https://*.run.app',
+    ];
+
 app.use(
   helmet({
-    frameguard: false, // Allows preview iframe; configure frame-ancestors in production reverse proxy if desired
+    frameguard: false,
     crossOriginEmbedderPolicy: false,
+    crossOriginOpenerPolicy: false,
+    crossOriginResourcePolicy: false,
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'", "'unsafe-inline'", 'https://challenges.cloudflare.com'],
+        scriptSrc: isProduction
+          ? ["'self'", "'unsafe-inline'", 'https://challenges.cloudflare.com']
+          : ["'self'", "'unsafe-inline'", "'unsafe-eval'", 'https://challenges.cloudflare.com'],
         styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
         fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
         imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
-        connectSrc: ["'self'", 'https://challenges.cloudflare.com'],
+        connectSrc: isProduction
+          ? ["'self'", 'https://challenges.cloudflare.com']
+          : ["'self'", 'ws:', 'wss:', 'https://challenges.cloudflare.com'],
         frameSrc: ["'self'", 'https://challenges.cloudflare.com'],
+        frameAncestors: allowedFrameAncestors,
+        upgradeInsecureRequests: isProduction && process.env.FORCE_HTTPS === 'true' ? [] : null,
       },
     },
     referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
